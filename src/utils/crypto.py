@@ -29,6 +29,8 @@
 
 from cryptography.fernet import Fernet
 from dotenv import load_dotenv
+import base64
+import hashlib
 import logging
 import os
 
@@ -42,8 +44,18 @@ SECRET_KEY = os.getenv("ENCRYPTION_KEY")
 if not SECRET_KEY:
     raise ValueError("ENCRYPTION_KEY environment variable is required")
 
+
+def _normalize_fernet_key(secret_key: str) -> bytes:
+    key_bytes = secret_key.encode() if isinstance(secret_key, str) else secret_key
+    try:
+        Fernet(key_bytes)
+        return key_bytes
+    except Exception:
+        return base64.urlsafe_b64encode(hashlib.sha256(key_bytes).digest())
+
+
 # Create the Fernet object with the key
-fernet = Fernet(SECRET_KEY.encode() if isinstance(SECRET_KEY, str) else SECRET_KEY)
+fernet = Fernet(_normalize_fernet_key(SECRET_KEY))
 
 
 def decrypt_api_key(encrypted_key: str) -> str:

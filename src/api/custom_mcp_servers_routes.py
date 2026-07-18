@@ -28,6 +28,7 @@
 """
 
 from fastapi import APIRouter, status, Depends, Request
+from fastapi.responses import JSONResponse
 from src.schemas.schemas import (
     CustomMCPDiscoverToolsCreate,
     CustomMCPDiscoverToolsResponse
@@ -57,7 +58,7 @@ router = APIRouter(
 )
 async def create_discover_tools(
     discover_tools: CustomMCPDiscoverToolsCreate,
-    permission: None = Depends(RequirePermission("ai_custom_mcp_servers", "discover")),
+    permission: None = Depends(RequirePermission("ai_custom_mcp_servers", "create")),
     _: dict = Depends(get_current_user),
 ):
     """Discover tools from a custom MCP server"""
@@ -79,10 +80,8 @@ async def create_discover_tools(
         discovered_tools = result.get("tools", [])
         logger.info(f"Discovered {len(discovered_tools)} tools from custom MCP server")
         
-        return success_response(
-            data=discovered_tools,
-            message=f"Discovered {len(discovered_tools)} tools from custom MCP server"
-        )
+        # Return {"tools": [...]} format — required by evo-core Go service
+        return JSONResponse(content={"tools": discovered_tools})
         
     except Exception as e:
         logger.error(f"Unexpected error discovering tools: {str(e)}")
